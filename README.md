@@ -1,0 +1,79 @@
+# pollen
+
+**Doodle you can `curl`.** Anonymous group scheduling polls — no accounts, no trackers,
+polls self-destruct — plus a REST API for companies that want scheduling inside their
+own product. The web UI is free; the API is gated behind manually issued keys
+(the "request a key" validation stage).
+
+## The security model in one paragraph
+
+There are no user accounts. Creating a poll yields two capability URLs: a **share link**
+(anyone with it can vote) and an **admin link** (anyone with it controls the poll).
+Tokens are 128-bit random strings; possession is authorization. The only credentials in
+the database are hashed API keys belonging to integrators. Polls (and all votes) are
+deleted automatically 180 days after creation — the database cleans itself.
+
+## Run it
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -e '.[dev]'
+uvicorn app.main:app --reload
+```
+
+Open http://localhost:8000. Interactive API docs at `/docs`, key request form at `/request-key`.
+
+Tests: `pytest`
+
+## Configuration (env vars)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `POLLEN_DB` | `sqlite:///./pollen.db` | SQLAlchemy URL (use Postgres in production) |
+| `POLLEN_BASE_URL` | `http://localhost:8000` | Used when building shareable links |
+| `POLLEN_POLL_TTL_DAYS` | `180` | Poll lifetime before purge |
+| `POLLEN_RATE_LIMIT_PER_HOUR` | `30` | Per-IP anonymous write limit (per process) |
+
+## API
+
+All endpoints need a key: `Authorization: Bearer plk_...`
+
+```bash
+# create a poll
+curl -X POST http://localhost:8000/api/v1/polls \
+  -H "Authorization: Bearer plk_..." -H "Content-Type: application/json" \
+  -d '{"title": "Panel interview",
+       "slots": [{"starts_at": "2026-12-15T10:00:00"},
+                 {"starts_at": "2026-12-16T14:00:00"}],
+       "webhook_url": "https://example.com/hooks/pollen"}'
+# → public_url (give to participants), admin_url + admin_token (keep)
+
+# read state                       GET    /api/v1/polls/{public_token}
+# record a vote                    POST   /api/v1/polls/{public_token}/votes
+# finalize a slot                  POST   /api/v1/polls/{admin_token}/finalize
+# delete                           DELETE /api/v1/polls/{admin_token}
+```
+
+If `webhook_url` is set, pollen POSTs `{"event": "vote.created"|"poll.finalized", "poll": {...}}`
+to it on every vote and on finalize (best effort, 5s timeout).
+
+## Issuing API keys
+
+Key requests land in the database via `/request-key`. Review and approve them by hand —
+that's the point at this stage: every request is a market signal.
+
+```bash
+python manage.py requests                  # see who's asking, and for what
+python manage.py issue dev@corp.com "Acme ATS"   # prints the key once
+python manage.py keys
+python manage.py revoke 3
+```
+
+Keys are stored as SHA-256 hashes; a leaked database leaks no keys.
+
+## Deliberate non-features (v0)
+
+- No email sending yet — the "email me the admin link" field is stored but unused.
+- No edit/withdraw of a submitted vote.
+- No billing — keys are free while validating demand; add Stripe when the asks are real.
+- Rate limiting is in-memory per process; front it with a reverse proxy limiter in production.

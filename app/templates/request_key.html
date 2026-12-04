@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}API access — pollen{% endblock %}
+{% block content %}
+<h1>pollen API</h1>
+<p class="sub">Everything the web UI does, over REST: create polls, collect votes,
+finalize, webhooks on every vote. Interactive docs at <a href="/docs">/docs</a>.</p>
+
+<pre class="card code">curl -X POST {{ base_url }}/api/v1/polls \
+  -H "Authorization: Bearer plk_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Panel interview",
+    "slots": [{"starts_at": "2026-12-15T10:00:00"},
+              {"starts_at": "2026-12-16T14:00:00"}],
+    "webhook_url": "https://example.com/hooks/pollen"
+  }'</pre>
+
+<p>The response includes a <code>public_url</code> to hand to participants (no account
+needed on their side, ever) and an <code>admin_token</code> your system keeps.</p>
+
+{% if sent %}
+<div class="notice"><strong>Request received.</strong> We'll get back to you by email.</div>
+{% else %}
+<form method="post" action="/request-key" class="card">
+  <h2>Request a key</h2>
+  <label>Work email <input name="email" type="email" required maxlength="254"></label>
+  <label>What are you building?
+    <textarea name="use_case" rows="4" required maxlength="5000"
+      placeholder="e.g. scheduling interview panels from our ATS"></textarea>
+  </label>
+  <button type="submit">Request access</button>
+</form>
+{% endif %}
+{% endblock %}

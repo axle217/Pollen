@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ poll.title }} — pollen{% endblock %}
+{% block content %}
+
+{% if admin and created %}
+<div class="notice">
+  <strong>Poll created.</strong> Share this link with participants:
+  <code>{{ share_url }}</code><br>
+  This page is your <em>admin page</em> — bookmark it (or save this link):
+  <code>{{ admin_url }}</code><br>
+  Anyone with the admin link controls the poll. Anyone with the share link can vote. That's the whole security model.
+</div>
+{% endif %}
+
+<h1>{{ poll.title }}</h1>
+{% if poll.description %}<p class="sub">{{ poll.description }}</p>{% endif %}
+<p class="muted">Times shown in {{ poll.timezone }}.
+  Poll expires {{ poll.expires_at.strftime('%Y-%m-%d') }}.</p>
+
+{% if poll.final_slot %}
+<div class="notice final">
+  <strong>Final date:</strong> {{ poll.final_slot.starts_at.strftime('%a %d %b %Y, %H:%M') }}
+  — <a href="/p/{{ poll.public_token }}/event.ics">add to calendar (.ics)</a>
+</div>
+{% endif %}
+
+<table>
+  <thead>
+    <tr>
+      <th></th>
+      {% for slot in poll.slots %}
+      <th class="{{ 'chosen' if poll.final_slot_id == slot.id }}">
+        {{ slot.starts_at.strftime('%a %d %b') }}<br>
+        <span class="muted">{{ slot.starts_at.strftime('%H:%M') }}</span>
+      </th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in poll.participants %}
+    <tr>
+      <td>{{ p.name }}</td>
+      {% for slot in poll.slots %}
+      {% set a = p.answer_for(slot.id) %}
+      <td class="ans-{{ a }}">{{ {'yes': '✔', 'ifneedbe': '(✔)', 'no': '✖'}[a] }}</td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+    <tr class="totals">
+      <td class="muted">yes / if need be</td>
+      {% for slot in poll.slots %}
+      {% set c = slot.counts() %}
+      <td>{{ c['yes'] }} / {{ c['ifneedbe'] }}</td>
+      {% endfor %}
+    </tr>
+    {% if admin and not poll.final_slot %}
+    <tr>
+      <td class="muted">pick final</td>
+      {% for slot in poll.slots %}
+      <td>
+        <form method="post" action="/a/{{ poll.admin_token }}/finalize">
+          <input type="hidden" name="slot_id" value="{{ slot.id }}">
+          <button class="ghost small">choose</button>
+        </form>
+      </td>
+      {% endfor %}
+    </tr>
+    {% endif %}
+  </tbody>
+</table>
+
+{% if not poll.final_slot %}
+<form method="post" action="/p/{{ poll.public_token }}/vote" class="card">
+  <h2>Your availability</h2>
+  <label>Name <input name="name" required maxlength="100"></label>
+  <div class="vote-grid">
+    {% for slot in poll.slots %}
+    <div class="vote-slot">
+      <span>{{ slot.starts_at.strftime('%a %d %b %H:%M') }}</span>
+      <span class="choices">
+        {% for a in answers %}
+        <label class="choice">
+          <input type="radio" name="slot_{{ slot.id }}" value="{{ a }}"
+                 {{ 'checked' if a == 'no' }}>
+          {{ {'yes': 'yes', 'ifneedbe': 'if need be', 'no': 'no'}[a] }}
+        </label>
+        {% endfor %}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+  <button type="submit">Save my answers</button>
+</form>
+{% endif %}
+
+{% if admin %}
+<div class="card admin-tools">
+  <h2>Admin</h2>
+  <p>Share link: <code>{{ share_url }}</code></p>
+  <div class="row">
+    <form method="post" action="/a/{{ poll.admin_token }}/extend">
+      <button class="ghost">Extend expiry</button>
+    </form>
+    <form method="post" action="/a/{{ poll.admin_token }}/delete"
+          onsubmit="return confirm('Delete this poll and all its votes?')">
+      <button class="danger">Delete poll</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}pollen — find a time, no account needed{% endblock %}
+{% block content %}
+<h1>Find a time that works for everyone</h1>
+<p class="sub">Create a poll, share one link, get answers. No sign-up — for you or them.</p>
+
+<form method="post" action="/create" class="card">
+  <label>Title
+    <input name="title" required maxlength="200" placeholder="Team retro">
+  </label>
+  <label>Description <span class="muted">(optional)</span>
+    <textarea name="description" rows="2" maxlength="5000"></textarea>
+  </label>
+
+  <fieldset>
+    <legend>Time options</legend>
+    <div id="slots">
+      <input type="datetime-local" name="slot" required>
+      <input type="datetime-local" name="slot">
+      <input type="datetime-local" name="slot">
+    </div>
+    <button type="button" class="ghost" onclick="addSlot()">+ add another option</button>
+  </fieldset>
+
+  <div class="row">
+    <label>Duration (minutes) <span class="muted">(optional)</span>
+      <input name="duration" type="number" min="1" max="1440" placeholder="60">
+    </label>
+    <label>Timezone label
+      <input name="timezone" value="UTC" maxlength="64">
+    </label>
+  </div>
+
+  <label>Your email <span class="muted">(optional — only to send yourself the admin link)</span>
+    <input name="email" type="email" maxlength="254">
+  </label>
+
+  <button type="submit">Create poll</button>
+</form>
+
+<script>
+function addSlot() {
+  const el = document.createElement('input');
+  el.type = 'datetime-local'; el.name = 'slot';
+  document.getElementById('slots').appendChild(el);
+}
+</script>
+{% endblock %}
