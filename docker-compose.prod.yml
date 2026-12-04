@@ -1,0 +1,30 @@
+# Production overlay: Caddy terminates HTTPS (automatic Let's Encrypt
+# certificates) and proxies to the app, which is no longer exposed directly.
+#
+#   Set POLLEN_DOMAIN and POSTGRES_PASSWORD in .env (see .env.example), then:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+services:
+  app:
+    ports: !reset []
+    environment:
+      POLLEN_BASE_URL: https://${POLLEN_DOMAIN:?set POLLEN_DOMAIN in .env}
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      POLLEN_DOMAIN: ${POLLEN_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

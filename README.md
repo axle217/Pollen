@@ -45,6 +45,23 @@ Override via environment: `POLLEN_PORT`, `POLLEN_BASE_URL` (set this to your
 public URL in production), `POSTGRES_PASSWORD` (set this, period), and the
 `POLLEN_*` settings below.
 
+## Going live
+
+On any Linux server with Docker (a €5/mo VPS is plenty), with your domain's
+DNS A record pointed at it:
+
+```bash
+git clone https://github.com/axle217/Pollen && cd Pollen
+cp .env.example .env        # set POLLEN_DOMAIN and POSTGRES_PASSWORD
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose exec app python manage.py issue you@example.com "owner key"
+```
+
+That's the whole deployment: Caddy obtains and renews Let's Encrypt
+certificates automatically and proxies to the app; Postgres data and
+certificates live in Docker volumes. Back up the `pgdata` volume
+(`docker compose exec db pg_dump -U pollen pollen > backup.sql`) on a cron.
+
 ## Configuration (env vars)
 
 | Variable | Default | Purpose |
