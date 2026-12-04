@@ -97,3 +97,9 @@ Keys are stored as SHA-256 hashes; a leaked database leaks no keys.
 - No edit/withdraw of a submitted vote.
 - No billing — keys are free while validating demand; add Stripe when the asks are real.
 - Rate limiting is in-memory per process; front it with a reverse proxy limiter in production.
+
+## License
+
+[AGPL-3.0-or-later](LICENSE) — self-host it, fork it, build on it; if you run a
+modified version as a network service, you must offer its source to your users.
+© 2026 axle217.

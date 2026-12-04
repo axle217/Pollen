@@ -2,6 +2,8 @@
 name = "pollen"
 version = "0.1.0"
 description = "Anonymous group scheduling polls with a key-gated REST API. Doodle you can curl."
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
