@@ -1,0 +1,13 @@
+# Development overlay: mounts the working tree into the container and enables
+# auto-reload, so edits on the host are served immediately by the compose stack.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+#
+services:
+  app:
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./app:/srv/pollen/app:ro
+      - ./manage.py:/srv/pollen/manage.py:ro
+    environment:
+      POLLEN_BASE_URL: http://localhost:${POLLEN_PORT:-8000}

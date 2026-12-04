@@ -33,6 +33,14 @@ docker compose exec app python manage.py issue you@example.com "my first key"
 ```
 
 Serves on http://localhost:8000 backed by Postgres with a persistent volume.
+
+For development, add the overlay that mounts your working tree into the
+container with auto-reload — edit on the host, the stack serves it instantly:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+```
+
 Override via environment: `POLLEN_PORT`, `POLLEN_BASE_URL` (set this to your
 public URL in production), `POSTGRES_PASSWORD` (set this, period), and the
 `POLLEN_*` settings below.
