@@ -25,6 +25,18 @@ Open http://localhost:8000. Interactive API docs at `/docs`, key request form at
 
 Tests: `pytest`
 
+### Or with Docker (includes Postgres)
+
+```bash
+docker compose up -d --build
+docker compose exec app python manage.py issue you@example.com "my first key"
+```
+
+Serves on http://localhost:8000 backed by Postgres with a persistent volume.
+Override via environment: `POLLEN_PORT`, `POLLEN_BASE_URL` (set this to your
+public URL in production), `POSTGRES_PASSWORD` (set this, period), and the
+`POLLEN_*` settings below.
+
 ## Configuration (env vars)
 
 | Variable | Default | Purpose |

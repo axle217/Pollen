@@ -1,0 +1,32 @@
+services:
+  app:
+    build: .
+    ports:
+      - "${POLLEN_PORT:-8000}:8000"
+    environment:
+      POLLEN_DB: postgresql+psycopg://pollen:${POSTGRES_PASSWORD:-pollen}@db/pollen
+      POLLEN_BASE_URL: ${POLLEN_BASE_URL:-http://localhost:8000}
+      POLLEN_POLL_TTL_DAYS: ${POLLEN_POLL_TTL_DAYS:-180}
+      POLLEN_RATE_LIMIT_PER_HOUR: ${POLLEN_RATE_LIMIT_PER_HOUR:-30}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: pollen
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pollen}
+      POSTGRES_DB: pollen
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pollen -d pollen"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:
