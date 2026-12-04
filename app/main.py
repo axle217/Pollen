@@ -11,6 +11,7 @@ from .db import Base, SessionLocal, engine
 from .service import purge_expired
 from .web.routes import router as web_router
 
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(message)s")
 log = logging.getLogger("pollen")
 
 PURGE_INTERVAL_SECONDS = 6 * 3600

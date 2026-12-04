@@ -70,6 +70,15 @@ certificates live in Docker volumes. Back up the `pgdata` volume
 | `POLLEN_BASE_URL` | `http://localhost:8000` | Used when building shareable links |
 | `POLLEN_POLL_TTL_DAYS` | `180` | Poll lifetime before purge |
 | `POLLEN_RATE_LIMIT_PER_HOUR` | `30` | Per-IP anonymous write limit (per process) |
+| `POLLEN_SMTP_HOST` | *(empty)* | SMTP server; empty = log emails instead of sending |
+| `POLLEN_SMTP_PORT` | `587` | SMTP port |
+| `POLLEN_SMTP_USER` / `POLLEN_SMTP_PASSWORD` | *(empty)* | SMTP credentials (optional) |
+| `POLLEN_SMTP_SECURITY` | `starttls` | `starttls`, `ssl`, or `none` |
+| `POLLEN_MAIL_FROM` | `pollen@localhost` | From address |
+
+When the creator provides an email, pollen sends exactly two messages: the
+admin link on creation, and the final date (with `event.ics` attached) on
+finalize. No other email, ever; the address is deleted with the poll.
 
 ## API
 
@@ -110,7 +119,6 @@ Keys are stored as SHA-256 hashes; a leaked database leaks no keys.
 
 ## Deliberate non-features (v0)
 
-- No email sending yet — the "email me the admin link" field is stored but unused.
 - No edit/withdraw of a submitted vote.
 - No billing — keys are free while validating demand; add Stripe when the asks are real.
 - Rate limiting is in-memory per process; front it with a reverse proxy limiter in production.

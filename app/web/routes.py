@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from .. import service
+from .. import mail, service
 from ..config import settings
 from ..db import get_db
 from ..models import ANSWERS, KeyRequest, Poll
@@ -58,6 +58,7 @@ def home(request: Request):
 @router.post("/create")
 async def create(
     request: Request,
+    background: BackgroundTasks,
     db: Session = Depends(get_db),
     _: None = Depends(rate_limit),
 ):
@@ -86,6 +87,8 @@ async def create(
         notify_email=str(form.get("email", "")).strip() or None,
     )
     poll = service.create_poll(db, data)
+    if poll.notify_email:
+        background.add_task(mail.send_admin_link, poll)
     return RedirectResponse(f"/a/{poll.admin_token}?created=1", status_code=303)
 
 
@@ -156,6 +159,8 @@ async def finalize(
         raise HTTPException(422, "Invalid slot.")
     if not service.finalize(db, poll, slot_id):
         raise HTTPException(422, "Invalid slot.")
+    if poll.notify_email:
+        background.add_task(mail.send_finalized, poll)
     if poll.webhook_url:
         background.add_task(
             service.fire_webhook, poll.webhook_url, "poll.finalized", service.serialize_poll(poll)

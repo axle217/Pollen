@@ -4,7 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import service
+from .. import mail, service
 from ..db import get_db
 from ..models import ApiKey, Poll
 from ..schemas import FinalizeIn, PollCreate, PollCreated, PollOut, VoteIn
@@ -46,10 +46,13 @@ def _get_admin_poll(db: Session, admin_token: str) -> Poll:
 @router.post("/polls", response_model=PollCreated, status_code=201)
 def create_poll(
     data: PollCreate,
+    background: BackgroundTasks,
     db: Session = Depends(get_db),
     api_key: ApiKey = Depends(require_api_key),
 ):
     poll = service.create_poll(db, data, api_key_id=api_key.id)
+    if poll.notify_email:
+        background.add_task(mail.send_admin_link, poll)
     return {
         **service.serialize_poll(poll),
         "admin_url": service.admin_url(poll),
@@ -94,6 +97,8 @@ def finalize(
     poll = _get_admin_poll(db, admin_token)
     if not service.finalize(db, poll, data.slot_id):
         raise HTTPException(422, "slot_id does not belong to this poll.")
+    if poll.notify_email:
+        background.add_task(mail.send_finalized, poll)
     if poll.webhook_url:
         background.add_task(
             service.fire_webhook, poll.webhook_url, "poll.finalized", service.serialize_poll(poll)
